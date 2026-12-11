@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABC Spelling</title>
+<link rel="stylesheet" href="style.css">
+<script src="practice-words.js" defer></script>
+<script src="animal-photos.js" defer></script>
+<script src="game.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <button id="home-button" class="top-button" type="button" hidden aria-label="Home">⌂</button>
+  <h1>ABC Spelling</h1>
+  <button id="menu-button" class="top-button" type="button" aria-label="More options" aria-expanded="false">⋮</button>
+  <div id="options" hidden>
+    <button id="update-button" type="button">Check for update</button>
+    <button id="change-player" type="button">Change player</button>
+  </div>
+</header>
+<section class="guide" aria-label="Toy guide">
+  <button id="toy" class="toy" type="button" aria-label="Hear your toy guide">
+    <span class="antenna"></span><span class="head"><i></i><i></i><b></b></span>
+    <span class="body"><i></i></span><span class="feet"><i></i><i></i></span>
+  </button>
+  <p id="toy-message" class="bubble"></p>
+</section>
+<main id="game" aria-label="Spelling game"></main>
+<footer>Designed and copyrighted by Deep Praveen Kumar</footer>
+</body>
+</html>

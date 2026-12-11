@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.sasylearn.abcspelling'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.sasylearn.abcspelling'
+        minSdk 23
+        targetSdk 34
+        versionCode 5
+        versionName '1.4'
+    }
+}
+
