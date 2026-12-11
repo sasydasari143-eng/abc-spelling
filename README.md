@@ -25,4 +25,4 @@ Open this folder in Android Studio with JDK 17 and Android SDK 35, then use **Bu
 
 See [Animal photo credits](ANIMAL-PHOTO-CREDITS.md) for image sources and applicable licenses.
 
-Designed and copyrighted by Deep Praveen Kumar.
+Designed and copyrighted by D.PRAVEEN KUMAR.
