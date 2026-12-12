@@ -300,8 +300,8 @@ function speak(key) {
 function talk(phrase) {
     lastPrompt = phrase;
     pauseVoice();
-    toy.classList.add("talking");
-    speechTimer = setTimeout(() => toy.classList.remove("talking"), Math.max(700, phrase.length * 75));
+    if (!window.AppVoice) toy.classList.add("talking");
+    if (!window.AppVoice) speechTimer = setTimeout(() => toy.classList.remove("talking"), Math.max(700, phrase.length * 75));
     const pitch = guides[player]?.pitch ?? 1.1;
     if (window.AppVoice) {
         AppVoice.say(phrase, pitch);
@@ -457,11 +457,14 @@ function render() {
             '<button class="game-card blue" data-player="boy"><span aria-hidden="true">🤖</span>Boy <small>Meet Bolt</small></button>' +
             '<button class="game-card pink" data-player="girl"><span aria-hidden="true">🎀</span>Girl <small>Meet Poppy</small></button></div>';
     } else if (mode === "home") {
-        game.innerHTML = '<h2 class="hero">Let’s play!</h2><div class="game-menu">' +
-            '<button class="game-card blue" data-mode="letters"><span aria-hidden="true">Aa</span>Letters</button>' +
-            '<button class="game-card pink" data-mode="animals"><span aria-hidden="true">🐾</span>Animals</button>' +
-            '<button class="game-card gold" data-mode="numbers"><span aria-hidden="true">123</span>Numbers</button>' +
-            '<button class="game-card green" data-mode="colors"><span aria-hidden="true">🌈</span>Colors</button></div>';
+        game.innerHTML = '<div class="game-menu pebbles">' +
+            ["Letters", "Animals", "Numbers", "Colors"].map(label => {
+                const kind = label.toLowerCase();
+                const icons = kind === "numbers" ? 3 : 1;
+                return '<button class="pebble ' + kind + '" data-mode="' + kind +
+                    '" aria-label="' + label + '"><span class="surface">' +
+                    '<i></i>'.repeat(icons) + '</span></button>';
+            }).join("") + '</div>';
     } else if (mode === "letters") renderLetters(state.letters);
     else if (mode === "animals") renderAnimals(state.animals);
     else if (mode === "colors") renderColors(state.colors);
@@ -488,18 +491,18 @@ function askRound(autoplay = true) {
     if (autoplay) talk(phrase);
 }
 
+window.setToyTalking = active => toy.classList.toggle("talking", active);
+
 function runToScreen() {
     run?.cancel();
     toy.classList.remove("running");
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && toy.animate) {
         toy.classList.add("running");
-        run = toy.animate([
-            {transform: "translateX(-44px) translateY(0)"},
-            {transform: "translateX(-24px) translateY(-9px) rotate(-8deg)"},
-            {transform: "translateX(-10px) translateY(0) rotate(5deg)"},
-            {transform: "translateX(-4px) translateY(-7px) rotate(-5deg)"},
-            {transform: "translateX(0) translateY(0)"}
-        ], {duration: 480, easing: "ease-out"});
+        const stride = Math.min(window.innerWidth * .45, 230);
+        const steps = Array.from({length: 13}, (_, i) => ({
+            transform: "translate(" + ((i - 12) * stride / 12) + "px," + (i % 2 ? -9 : 0) + "px)"
+        }));
+        run = toy.animate(steps, {duration: 760, easing: "ease-out"});
         run.onfinish = () => toy.classList.remove("running");
     }
 }
@@ -533,6 +536,21 @@ document.addEventListener("click", event => {
     if (!options.hidden && !options.contains(event.target) && !menuButton.contains(event.target)) setMenu(false);
 });
 
+function enterGame(button, next) {
+    if (!button.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        switchMode(next);
+        return;
+    }
+    const bounce = button.animate([
+        {transform:"scale(1)"}, {transform:"scale(.87)"}, {transform:"scale(1.055)"}, {transform:"scale(1)"}
+    ], {duration:280});
+    game.inert = true;
+    bounce.onfinish = () => {
+        game.inert = false;
+        if (button.isConnected) switchMode(next);
+    };
+}
+
 function progressKey() {
     if (mode === "animals") return "animals-word-length";
     return mode === "numbers" ? "numbers-" + numberMode : mode;
@@ -553,11 +571,11 @@ game.addEventListener("click", event => {
     if (button.dataset.player) {
         player = button.dataset.player;
         try { localStorage.setItem("toy-player", player); } catch (_) {}
-        switchMode("home");
+        enterGame(button, "home");
         return;
     }
     if (button.dataset.mode) {
-        switchMode(button.dataset.mode);
+        enterGame(button, button.dataset.mode);
         return;
     }
     if (!state[mode]) return;

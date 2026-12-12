@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.content.Intent;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -16,6 +17,21 @@ public final class MainActivity extends Activity {
     private TextToSpeech speech;
     private boolean speechReady;
     private Updates updates;
+    private int speechSequence;
+
+    private void talking(String id, boolean active) {
+        runOnUiThread(() -> {
+            if (speech != null && id.startsWith(speechSequence + "-")) {
+                game.evaluateJavascript("window.setToyTalking && window.setToyTalking(" + active + ")", null);
+            }
+        });
+    }
+
+    private void stopTalking() {
+        speechSequence++;
+        speech.stop();
+        talking(speechSequence + "-stop", false);
+    }
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -31,6 +47,11 @@ public final class MainActivity extends Activity {
             if (result == TextToSpeech.SUCCESS && speech != null) {
                 speechReady = speech.setLanguage(Locale.US) >= TextToSpeech.LANG_AVAILABLE;
                 speech.setSpeechRate(0.82f);
+                speech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String id) { talking(id, true); }
+                    @Override public void onDone(String id) { talking(id, false); }
+                    @Override public void onError(String id) { talking(id, false); }
+                });
                 introduceToy();
             }
         }));
@@ -50,7 +71,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onPause() {
         updates.pause();
-        speech.stop();
+        stopTalking();
         game.onPause();
         super.onPause();
     }
@@ -82,11 +103,12 @@ public final class MainActivity extends Activity {
                     Toast.makeText(MainActivity.this, "English voice unavailable. Check Android Text-to-speech settings.", Toast.LENGTH_LONG).show();
                     return;
                 }
+                speechSequence++;
                 speech.setPitch(Math.max(0.8f, Math.min(1.5f, pitch)));
                 String[] parts = phrase.split("\\|");
                 for (int i = 0; i < parts.length; i++) {
                     speech.speak(parts[i], i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD,
-                        null, "prompt-" + i);
+                        null, speechSequence + "-" + i);
                 }
             });
         }
@@ -96,7 +118,7 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void stop() {
-            runOnUiThread(() -> { if (speech != null) speech.stop(); });
+            runOnUiThread(() -> { if (speech != null) stopTalking(); });
         }
     }
 }
