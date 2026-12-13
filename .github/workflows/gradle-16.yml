@@ -1,0 +1,47 @@
+name: Build ABC Spelling 1.6
+on:
+  push:
+    branches: [release-apks]
+    paths: ['.github/workflows/gradle-16.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.event.before == 'a617be93b8823cbd8b61f9f0f1bab685610998d8'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 68dfaa876fd4643c2b64dbab1320d5a271206543
+          persist-credentials: false
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Compile release using JDK 17
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          cp ANIMAL-PHOTO-CREDITS.md app/src/main/assets/
+          gradle --no-daemon --no-build-cache clean :app:assembleRelease
+      - name: Encrypt APK for offline signing
+        run: |
+          set -euo pipefail
+          echo 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFxdXRlTG5uUTd3clVwYXJDTlNmdQpNWHBaYmhkK3Jka0pYZjA1UzljWFBOL2RIcS8rYUZMUUNWSU9JWHFhRWFNUExpeTFuQ1d0bW5JN1QwQlVPQnNtCjNuSFk3bG8vdFd6OExkd1N3bFJpdzYvck53eWZXZ3h1Y0gxZXpmLzNpbWdqUUovZ29Tc1U3Ny9saWllZjNHV1kKbldFQklwM0tHOSt4VHRicXBvZy9UM2daNDRHaUdaZ1k4RUdKWnZFUEthZnhoY1BlYWV2TEpZNTBwcVkvckZzKwpyVmhTVEF2YXNXaThjNDNOc2RSRlVVeDcybjNUQmYzRzVPaWpzcUdRNEhIdE13M0Q5ZWdhRFNCWUZEQW9CbnN3ClAxaThqaFBod0dvWk9sQzhuOGJ2bzNzSm1Zend0cW5rRUtJNVNabWIyZkRHb1NGczJnMUNpTjV3QzdHM1U1Rm4KUmh2K1Z0ZDFQbzA4UkkvcUgrV3crVDRhV2hmNUMrSU14NDMzRVNYQkV6UFB3TFlmak4yNU8wZW5aUDBCeUVKYgo1M3lDNnkzaURlVE4xRVN0N1hTNXJReXpFY1k2cWp6S1NKMmlhdEpRelh0a3FZb0k3V1U3c1NzQnRLK2d5Rm9YCkpmd1BxSUZiOVptckJucytWbGY2UmJVaXlFTUVUdUlmZVZ5anIxdzd2UVovQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==' | base64 -d > transfer.pub
+          /usr/bin/python3 - <<'PY'
+          import os,pathlib,subprocess,hashlib
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          b=pathlib.Path('app/build/outputs/apk/release/app-release-unsigned.apk').read_bytes()
+          print(hashlib.sha256(b).hexdigest())
+          key=os.urandom(32)
+          nonce=os.urandom(12)
+          wrapped=subprocess.check_output(['openssl','pkeyutl','-encrypt','-pubin','-inkey','transfer.pub','-pkeyopt','rsa_padding_mode:oaep','-pkeyopt','rsa_oaep_md:sha256'],input=key)
+          pathlib.Path('build.enc').write_bytes(wrapped+nonce+AESGCM(key).encrypt(nonce,b,None))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-16
+          path: build.enc
+          retention-days: 1
+          if-no-files-found: error
