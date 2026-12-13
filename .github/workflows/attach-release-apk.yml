@@ -1,4 +1,4 @@
-name: Publish signed ABC-Spelling 1.6
+name: Replace ABC Spelling v1.6 with full Gradle build
 on:
   push:
     branches: [release-apks]
@@ -7,27 +7,40 @@ permissions:
   contents: write
 jobs:
   publish:
-    if: github.repository == 'sasydasari143-eng/abc-spelling' && github.event.before == 'eb9f7e392687568f6ef009d3e2e74624c9a8b1e1'
+    if: github.event.before == '25b54f296fcf62e71e64fee5c6d4395a15305bb3'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify signed APK and publish the matching version
+      - name: Verify and replace only the previous v1.6 APK
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          file='ABC-Spelling-1.6-Release.apk'
-          sha='2dbfe5b24523bf69ad012c2c2e226ce1b92c518f3bc5c758b853e024c98ba771'
           git init -q
-          git fetch --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" 3168978e1a765401cd03efdc591f6314e0698dc7
-          git show "FETCH_HEAD:$file" > "$file"
-          echo "$sha  $file" | sha256sum -c -
-          gh release create v1.6 "$file" --target 68dfaa876fd4643c2b64dbab1320d5a271206543 --title "ABC Spelling 1.6" --latest --notes 'Check for Update now selects only the matching -Release.apk from the latest GitHub release. Debug APKs are ignored. If no matching release file is available, the download stops. 
-
-          Install this signed APK manually once to enable the new updater. Existing release-signed installations can update in place. If you have a debug-signed build, back up your data before switching.
-
-          SHA-256: 2dbfe5b24523bf69ad012c2c2e226ce1b92c518f3bc5c758b853e024c98ba771'
+          git fetch --depth=1 "https://github.com/$GH_REPO.git" 25b54f296fcf62e71e64fee5c6d4395a15305bb3
+          file=ABC-Spelling-1.6-Release.apk
+          temp=ABC-Spelling-1.6-Gradle.apk
+          git show "FETCH_HEAD:$file" > "$temp"
+          echo "f0addce0ec052ef5a2c485607604e49920227fab3f04c78492cc867bbcfdc073  $temp" | sha256sum -c -
+          api="repos/$GH_REPO/releases"
+          old="$api/assets/875461340"
+          test "$(gh api "$old" --jq .digest)" = 'sha256:2dbfe5b24523bf69ad012c2c2e226ce1b92c518f3bc5c758b853e024c98ba771'
+          test "$(gh api "$old" --jq .name)" = "$file"
+          gh release upload v1.6 "$temp"
           mkdir check
+          gh release download v1.6 -p "$temp" -D check
+          cmp "$temp" "check/$temp"
+          id=$(gh api "$api/480608464/assets" --jq '.[]|select(.name=="ABC-Spelling-1.6-Gradle.apk" and .digest=="sha256:f0addce0ec052ef5a2c485607604e49920227fab3f04c78492cc867bbcfdc073")|.id')
+          test -n "$id"
+          gh api -X PATCH "$old" -f name=ABC-Spelling-1.6-Previous.apk --silent
+          if ! gh api -X PATCH "$api/assets/$id" -f name="$file" --silent; then
+            gh api -X PATCH "$old" -f name="$file" --silent
+            exit 1
+          fi
           gh release download v1.6 -p "$file" -D check
-          echo "$sha  check/$file" | sha256sum -c -
+          cmp "$temp" "check/$file"
+          gh api -X PATCH "$api/480608464" -f body='Full clean Gradle build from ABC Spelling v1.6, signed offline using the existing release key. Check for Update accepts only the matching versioned Release APK and ignores debug builds. Install manually if you already have the earlier v1.6 build. Back up local data before switching from a debug build.
+
+          SHA-256: f0addce0ec052ef5a2c485607604e49920227fab3f04c78492cc867bbcfdc073' --silent
+          gh api -X DELETE "$old" --silent
