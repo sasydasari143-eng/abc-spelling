@@ -1,0 +1,26 @@
+name: Attach signed APK to v1.5
+on:
+  push:
+    branches: [release-apks]
+    paths: ['.github/workflows/attach-release-apk.yml']
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'sasydasari143-eng/abc-spelling' && github.event.before == '85bed0c4374e0f18d262138c15bd01752f234447'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify APK and attach without overwriting existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file='ABC-Spelling-1.5-Release.apk'
+          sha='d69e1922d6092994c6e6625bfb47e4d0cd85ec6ccefd0ae353fa341c1ea372b1'
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/$file?ref=85bed0c4374e0f18d262138c15bd01752f234447" > "$file"
+          echo "$sha  $file" | sha256sum -c -
+          gh release upload v1.5 "$file" --repo "$GITHUB_REPOSITORY"
+          mkdir check
+          gh release download v1.5 -p "$file" -D check --repo "$GITHUB_REPOSITORY"
+          echo "$sha  check/$file" | sha256sum -c -
