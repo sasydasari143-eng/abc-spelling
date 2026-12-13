@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   attach:
-    if: github.repository == 'sasydasari143-eng/abc-spelling' && github.event.before == '85bed0c4374e0f18d262138c15bd01752f234447'
+    if: github.repository == 'sasydasari143-eng/abc-spelling' && github.event.before == '293ce58bdaca4fd761a7641e118d22cbdd67ba98'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -18,7 +18,9 @@ jobs:
           set -euo pipefail
           file='ABC-Spelling-1.5-Release.apk'
           sha='d69e1922d6092994c6e6625bfb47e4d0cd85ec6ccefd0ae353fa341c1ea372b1'
-          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/$file?ref=85bed0c4374e0f18d262138c15bd01752f234447" > "$file"
+          git init -q
+          git fetch --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" 85bed0c4374e0f18d262138c15bd01752f234447
+          git show "FETCH_HEAD:$file" > "$file"
           echo "$sha  $file" | sha256sum -c -
           gh release upload v1.5 "$file" --repo "$GITHUB_REPOSITORY"
           mkdir check
