@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   build:
-    if: github.event.before == 'a617be93b8823cbd8b61f9f0f1bab685610998d8'
+    if: github.event.before == '11dce969a505576b154d6709ebde5a05c92b7a1b'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -24,7 +24,8 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           cp ANIMAL-PHOTO-CREDITS.md app/src/main/assets/
-          gradle --no-daemon --no-build-cache clean :app:assembleRelease
+          sed -i 's|mavenCentral()|maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }; mavenCentral()|g' settings.gradle
+          gradle --max-workers=2 --no-daemon --no-build-cache clean :app:assembleRelease
       - name: Encrypt APK for offline signing
         run: |
           set -euo pipefail
