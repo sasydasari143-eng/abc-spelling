@@ -1,4 +1,4 @@
-name: Attach signed APK to v1.5
+name: Publish signed ABC-Spelling 1.6
 on:
   push:
     branches: [release-apks]
@@ -6,23 +6,28 @@ on:
 permissions:
   contents: write
 jobs:
-  attach:
-    if: github.repository == 'sasydasari143-eng/abc-spelling' && github.event.before == '293ce58bdaca4fd761a7641e118d22cbdd67ba98'
+  publish:
+    if: github.repository == 'sasydasari143-eng/abc-spelling' && github.event.before == '3168978e1a765401cd03efdc591f6314e0698dc7'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify APK and attach without overwriting existing assets
+      - name: Verify signed APK and publish the matching version
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          file='ABC-Spelling-1.5-Release.apk'
-          sha='d69e1922d6092994c6e6625bfb47e4d0cd85ec6ccefd0ae353fa341c1ea372b1'
+          file='ABC-Spelling-1.6-Release.apk'
+          sha='2dbfe5b24523bf69ad012c2c2e226ce1b92c518f3bc5c758b853e024c98ba771'
           git init -q
-          git fetch --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" 85bed0c4374e0f18d262138c15bd01752f234447
+          git fetch --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" 3168978e1a765401cd03efdc591f6314e0698dc7
           git show "FETCH_HEAD:$file" > "$file"
           echo "$sha  $file" | sha256sum -c -
-          gh release upload v1.5 "$file" --repo "$GITHUB_REPOSITORY"
+          gh release create v1.6 "$file" --target 68dfaa876fd4643c2b64dbab1320d5a271206543 --title "ABC Spelling 1.6" --latest --notes 'Check for Update now selects only the matching -Release.apk from the latest GitHub release. Debug APKs are ignored. If no matching release file is available, the download stops. 
+
+Install this signed APK manually once to enable the new updater. Existing release-signed installations can update in place. If you have a debug-signed build, back up your data before switching.
+
+SHA-256: 2dbfe5b24523bf69ad012c2c2e226ce1b92c518f3bc5c758b853e024c98ba771'
           mkdir check
-          gh release download v1.5 -p "$file" -D check --repo "$GITHUB_REPOSITORY"
+          gh release download v1.6 -p "$file" -D check
           echo "$sha  check/$file" | sha256sum -c -
