@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   publish:
-    if: github.repository == 'sasydasari143-eng/abc-spelling' && github.event.before == '3168978e1a765401cd03efdc591f6314e0698dc7'
+    if: github.repository == 'sasydasari143-eng/abc-spelling' && github.event.before == 'eb9f7e392687568f6ef009d3e2e74624c9a8b1e1'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -25,9 +25,9 @@ jobs:
           echo "$sha  $file" | sha256sum -c -
           gh release create v1.6 "$file" --target 68dfaa876fd4643c2b64dbab1320d5a271206543 --title "ABC Spelling 1.6" --latest --notes 'Check for Update now selects only the matching -Release.apk from the latest GitHub release. Debug APKs are ignored. If no matching release file is available, the download stops. 
 
-Install this signed APK manually once to enable the new updater. Existing release-signed installations can update in place. If you have a debug-signed build, back up your data before switching.
+          Install this signed APK manually once to enable the new updater. Existing release-signed installations can update in place. If you have a debug-signed build, back up your data before switching.
 
-SHA-256: 2dbfe5b24523bf69ad012c2c2e226ce1b92c518f3bc5c758b853e024c98ba771'
+          SHA-256: 2dbfe5b24523bf69ad012c2c2e226ce1b92c518f3bc5c758b853e024c98ba771'
           mkdir check
           gh release download v1.6 -p "$file" -D check
           echo "$sha  check/$file" | sha256sum -c -
