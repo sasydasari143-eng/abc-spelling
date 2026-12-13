@@ -83,7 +83,7 @@ final class Updates {
             } catch (Exception error) {
                 activity.runOnUiThread(() -> {
                     busy = false;
-                    if (manual && foreground) toast("Couldn’t check for updates. Please try again.");
+                    if (manual && foreground) toast("Couldn’t find a matching Release APK on GitHub. Please try again later.");
                 });
             }
         }, "release-check").start();
@@ -98,22 +98,40 @@ final class Updates {
                 copy(input, output, 1024 * 1024);
                 release = new JSONObject(output.toString("UTF-8"));
             }
-            String tag = release.getString("tag_name");
-            if (!tag.matches("v[0-9]+(\\.[0-9]+){1,2}")) throw new IOException("Unsupported release tag");
-            String version = tag.substring(1);
             PackageInfo installed = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
-            if (compareVersions(version, installed.versionName) <= 0) return null;
-            String name = "ABC-Spelling-" + version + ".apk";
-            String url = "https://github.com/" + REPO + "/releases/download/" + tag + "/" + name;
-            JSONArray assets = release.getJSONArray("assets");
-            for (int i = 0; i < assets.length(); i++) {
-                JSONObject asset = assets.getJSONObject(i);
-                if (url.equals(asset.optString("browser_download_url"))) return new Release(version, url);
-            }
-            throw new IOException("Missing APK");
+            return downloadableUpdate(release, installed.versionName);
         } finally {
             connection.disconnect();
         }
+    }
+
+    static String releaseUrl(String tag) {
+        if (!tag.matches("[vV]?[0-9]+(?:\\.[0-9]+)*")) return null;
+        String version = tag.replaceFirst("^[vV]", "");
+        return "https://github.com/" + REPO + "/releases/download/" + tag
+                + "/ABC-Spelling-" + version + "-Release.apk";
+    }
+
+    static Release downloadableUpdate(JSONObject metadata, String installed) throws Exception {
+        if (metadata.optBoolean("draft") || metadata.optBoolean("prerelease")) return null;
+        String tag = metadata.optString("tag_name");
+        String url = releaseUrl(tag);
+        if (url == null) return null;
+        String version = tag.replaceFirst("^[vV]", "");
+        if (compareVersions(version, installed) <= 0) return null;
+        String name = url.substring(url.lastIndexOf('/') + 1);
+        JSONArray assets = metadata.optJSONArray("assets");
+        if (assets != null) {
+            for (int i = 0; i < assets.length(); i++) {
+                JSONObject asset = assets.optJSONObject(i);
+                if (asset != null && "uploaded".equals(asset.optString("state"))
+                        && name.equals(asset.optString("name"))
+                        && url.equals(asset.optString("browser_download_url"))) {
+                    return new Release(version, url);
+                }
+            }
+        }
+        throw new IOException("Release APK unavailable");
     }
 
     static int compareVersions(String first, String second) {
